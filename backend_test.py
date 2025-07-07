@@ -21,6 +21,7 @@ class QuizAppAPITest(unittest.TestCase):
             headers['Authorization'] = f'Bearer {self.tokens[token_type]}'
         
         try:
+            print(f"Making {method} request to {url}")
             if method == 'GET':
                 response = requests.get(url, headers=headers)
             elif method == 'POST':
@@ -29,6 +30,21 @@ class QuizAppAPITest(unittest.TestCase):
             print(f"Response status: {response.status_code}")
             if response.status_code >= 400:
                 print(f"Error response: {response.text}")
+            else:
+                # Print a sample of the response to check for serialization issues
+                try:
+                    json_response = response.json()
+                    print(f"Response type: {type(json_response)}")
+                    if isinstance(json_response, dict):
+                        print(f"Response keys: {list(json_response.keys())[:5]}")
+                    elif isinstance(json_response, list) and json_response:
+                        print(f"Response is a list with {len(json_response)} items")
+                        if json_response:
+                            first_item = json_response[0]
+                            if isinstance(first_item, dict):
+                                print(f"First item keys: {list(first_item.keys())[:5]}")
+                except Exception as e:
+                    print(f"Error parsing JSON response: {str(e)}")
             
             return response
         except Exception as e:
