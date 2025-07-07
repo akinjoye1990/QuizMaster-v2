@@ -1,0 +1,306 @@
+import requests
+import unittest
+import json
+import time
+from datetime import datetime
+
+class QuizAppAPITest(unittest.TestCase):
+    def setUp(self):
+        self.base_url = "https://46124bc3-90c5-4500-bc43-d1d59459b32d.preview.emergentagent.com/api"
+        self.tokens = {}
+        self.current_quiz = None
+        self.attempt_id = None
+
+    def test_01_login_admin(self):
+        """Test admin login functionality"""
+        print("\n🔍 Testing admin login...")
+        response = requests.post(
+            f"{self.base_url}/auth/login",
+            json={"username": "admin", "password": "admin123"}
+        )
+        
+        self.assertEqual(response.status_code, 200, "Admin login failed")
+        data = response.json()
+        self.assertIn("access_token", data, "Token not found in response")
+        self.assertIn("user", data, "User data not found in response")
+        self.assertEqual(data["user"]["role"], "admin", "User role is not admin")
+        
+        self.tokens["admin"] = data["access_token"]
+        print("✅ Admin login successful")
+
+    def test_02_login_teacher(self):
+        """Test teacher login functionality"""
+        print("\n🔍 Testing teacher login...")
+        response = requests.post(
+            f"{self.base_url}/auth/login",
+            json={"username": "teacher1", "password": "teacher123"}
+        )
+        
+        self.assertEqual(response.status_code, 200, "Teacher login failed")
+        data = response.json()
+        self.assertIn("access_token", data, "Token not found in response")
+        self.assertIn("user", data, "User data not found in response")
+        self.assertEqual(data["user"]["role"], "teacher", "User role is not teacher")
+        
+        self.tokens["teacher"] = data["access_token"]
+        print("✅ Teacher login successful")
+
+    def test_03_login_student(self):
+        """Test student login functionality"""
+        print("\n🔍 Testing student login...")
+        response = requests.post(
+            f"{self.base_url}/auth/login",
+            json={"username": "student1", "password": "student123"}
+        )
+        
+        self.assertEqual(response.status_code, 200, "Student login failed")
+        data = response.json()
+        self.assertIn("access_token", data, "Token not found in response")
+        self.assertIn("user", data, "User data not found in response")
+        self.assertEqual(data["user"]["role"], "student", "User role is not student")
+        
+        self.tokens["student"] = data["access_token"]
+        print("✅ Student login successful")
+
+    def test_04_invalid_login(self):
+        """Test invalid login credentials"""
+        print("\n🔍 Testing invalid login...")
+        response = requests.post(
+            f"{self.base_url}/auth/login",
+            json={"username": "nonexistent", "password": "wrongpassword"}
+        )
+        
+        self.assertEqual(response.status_code, 401, "Invalid login should return 401")
+        print("✅ Invalid login correctly rejected")
+
+    def test_05_get_current_user(self):
+        """Test getting current user profile"""
+        print("\n🔍 Testing get current user...")
+        if not self.tokens.get("student"):
+            self.skipTest("Student token not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(f"{self.base_url}/auth/me", headers=headers)
+        
+        self.assertEqual(response.status_code, 200, "Failed to get user profile")
+        data = response.json()
+        self.assertEqual(data["username"], "student1", "Username mismatch")
+        self.assertEqual(data["role"], "student", "Role mismatch")
+        print("✅ User profile retrieved successfully")
+
+    def test_06_get_quizzes_student(self):
+        """Test getting available quizzes as student"""
+        print("\n🔍 Testing get quizzes as student...")
+        if not self.tokens.get("student"):
+            self.skipTest("Student token not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(f"{self.base_url}/quizzes", headers=headers)
+        
+        self.assertEqual(response.status_code, 200, "Failed to get quizzes")
+        quizzes = response.json()
+        self.assertIsInstance(quizzes, list, "Quizzes should be a list")
+        
+        if quizzes:
+            # Store a quiz for later tests
+            self.current_quiz = quizzes[0]
+            print(f"Found {len(quizzes)} quizzes. First quiz: {self.current_quiz['title']}")
+        else:
+            print("No quizzes found")
+            
+        print("✅ Quizzes retrieved successfully")
+
+    def test_07_get_quiz_details(self):
+        """Test getting quiz details"""
+        print("\n🔍 Testing get quiz details...")
+        if not self.tokens.get("student") or not self.current_quiz:
+            self.skipTest("Student token or quiz not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}", 
+            headers=headers
+        )
+        
+        self.assertEqual(response.status_code, 200, "Failed to get quiz details")
+        quiz = response.json()
+        self.assertEqual(quiz["id"], self.current_quiz["id"], "Quiz ID mismatch")
+        self.assertIn("questions", quiz, "Quiz should have questions")
+        self.assertIsInstance(quiz["questions"], list, "Questions should be a list")
+        
+        # For students, correct answers should not be visible
+        if quiz["questions"]:
+            for question in quiz["questions"]:
+                for option in question["options"]:
+                    self.assertNotIn("is_correct", option, "Correct answers should not be visible to students")
+        
+        print(f"✅ Quiz details retrieved successfully. Quiz has {len(quiz['questions'])} questions")
+
+    def test_08_start_quiz(self):
+        """Test starting a quiz"""
+        print("\n🔍 Testing start quiz...")
+        if not self.tokens.get("student") or not self.current_quiz:
+            self.skipTest("Student token or quiz not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.post(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}/start", 
+            headers=headers
+        )
+        
+        self.assertIn(response.status_code, [200, 400], "Failed to start quiz")
+        data = response.json()
+        
+        if response.status_code == 200:
+            self.assertIn("attempt_id", data, "Attempt ID not found in response")
+            self.attempt_id = data["attempt_id"]
+            print(f"✅ Quiz started successfully. Attempt ID: {self.attempt_id}")
+        else:
+            # Quiz might already be started or max attempts reached
+            print(f"⚠️ Could not start quiz: {data.get('detail', 'Unknown error')}")
+
+    def test_09_get_quiz_attempt(self):
+        """Test getting current quiz attempt"""
+        print("\n🔍 Testing get quiz attempt...")
+        if not self.tokens.get("student") or not self.current_quiz:
+            self.skipTest("Student token or quiz not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}/attempt", 
+            headers=headers
+        )
+        
+        # It's possible there's no active attempt
+        if response.status_code == 200:
+            data = response.json()
+            self.assertIn("attempt", data, "Attempt data not found in response")
+            self.assertIn("time_remaining", data, "Time remaining not found in response")
+            print(f"✅ Quiz attempt retrieved. Time remaining: {data['time_remaining']} seconds")
+        else:
+            print(f"⚠️ No active attempt found: {response.json().get('detail', 'Unknown error')}")
+
+    def test_10_submit_quiz(self):
+        """Test submitting a quiz"""
+        print("\n🔍 Testing submit quiz...")
+        if not self.tokens.get("student") or not self.current_quiz:
+            self.skipTest("Student token or quiz not available")
+            
+        # Get quiz details to prepare answers
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        quiz_response = requests.get(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}", 
+            headers=headers
+        )
+        
+        if quiz_response.status_code != 200:
+            self.skipTest("Could not get quiz details")
+            
+        quiz = quiz_response.json()
+        
+        # Prepare random answers
+        answers = {}
+        for question in quiz["questions"]:
+            if question["options"]:
+                # Select the first option for each question
+                answers[question["id"]] = question["options"][0]["id"]
+        
+        # Submit the quiz
+        response = requests.post(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}/submit", 
+            headers=headers,
+            json={"quiz_id": self.current_quiz["id"], "answers": answers}
+        )
+        
+        # It's possible there's no active attempt
+        if response.status_code == 200:
+            data = response.json()
+            self.assertIn("score", data, "Score not found in response")
+            self.assertIn("correct_answers", data, "Correct answers count not found")
+            self.assertIn("total_questions", data, "Total questions count not found")
+            print(f"✅ Quiz submitted successfully. Score: {data['score']}%, Correct: {data['correct_answers']}/{data['total_questions']}")
+        else:
+            print(f"⚠️ Could not submit quiz: {response.json().get('detail', 'Unknown error')}")
+
+    def test_11_get_quiz_results(self):
+        """Test getting quiz results"""
+        print("\n🔍 Testing get quiz results...")
+        if not self.tokens.get("student") or not self.current_quiz:
+            self.skipTest("Student token or quiz not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(
+            f"{self.base_url}/quizzes/{self.current_quiz['id']}/results", 
+            headers=headers
+        )
+        
+        self.assertEqual(response.status_code, 200, "Failed to get quiz results")
+        results = response.json()
+        self.assertIsInstance(results, list, "Results should be a list")
+        
+        if results:
+            print(f"✅ Found {len(results)} quiz attempts for this student")
+            for result in results:
+                print(f"  - Score: {result.get('score')}%, Completed: {result.get('is_completed')}")
+        else:
+            print("No quiz results found")
+
+    def test_12_admin_get_users(self):
+        """Test admin getting all users"""
+        print("\n🔍 Testing admin get users...")
+        if not self.tokens.get("admin"):
+            self.skipTest("Admin token not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['admin']}"}
+        response = requests.get(f"{self.base_url}/users", headers=headers)
+        
+        self.assertEqual(response.status_code, 200, "Failed to get users")
+        users = response.json()
+        self.assertIsInstance(users, list, "Users should be a list")
+        
+        print(f"✅ Found {len(users)} users in the system")
+        
+        # Check that password hashes are not included
+        for user in users:
+            self.assertNotIn("password_hash", user, "Password hashes should not be included in response")
+
+    def test_13_student_access_denied(self):
+        """Test that students cannot access admin endpoints"""
+        print("\n🔍 Testing student access restrictions...")
+        if not self.tokens.get("student"):
+            self.skipTest("Student token not available")
+            
+        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
+        response = requests.get(f"{self.base_url}/users", headers=headers)
+        
+        self.assertEqual(response.status_code, 403, "Students should not be able to access admin endpoints")
+        print("✅ Student correctly denied access to admin endpoint")
+
+if __name__ == "__main__":
+    # Create a test suite
+    suite = unittest.TestSuite()
+    
+    # Add tests in order
+    test_loader = unittest.TestLoader()
+    test_names = [
+        'test_01_login_admin',
+        'test_02_login_teacher',
+        'test_03_login_student',
+        'test_04_invalid_login',
+        'test_05_get_current_user',
+        'test_06_get_quizzes_student',
+        'test_07_get_quiz_details',
+        'test_08_start_quiz',
+        'test_09_get_quiz_attempt',
+        'test_10_submit_quiz',
+        'test_11_get_quiz_results',
+        'test_12_admin_get_users',
+        'test_13_student_access_denied'
+    ]
+    
+    for test_name in test_names:
+        suite.addTest(QuizAppAPITest(test_name))
+    
+    # Run the tests
+    runner = unittest.TextTestRunner(verbosity=2)
+    runner.run(suite)
