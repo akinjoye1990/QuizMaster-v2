@@ -420,7 +420,8 @@ async def get_quiz_results(quiz_id: str, current_user: dict = Depends(get_curren
             "is_completed": True
         }).to_list(1000)
     
-    return attempts
+    # Clean MongoDB documents to ensure JSON serialization
+    return clean_mongo_doc(attempts)
 
 # Image Upload Routes
 @api_router.post("/upload/image")
