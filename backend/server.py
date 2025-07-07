@@ -253,11 +253,8 @@ async def get_quizzes(current_user: dict = Depends(get_current_user)):
     else:
         quizzes = await db.quizzes.find().to_list(1000)
     
-    # Convert ObjectId to string for JSON serialization
-    for quiz in quizzes:
-        quiz.pop("_id", None)  # Remove MongoDB's _id field
-    
-    return quizzes
+    # Clean MongoDB documents to ensure JSON serialization
+    return clean_mongo_doc(quizzes)
 
 @api_router.post("/quizzes")
 async def create_quiz(quiz_data: Quiz, current_user: dict = Depends(get_current_user)):
