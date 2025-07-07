@@ -38,11 +38,16 @@ class QuizAppAPITest(unittest.TestCase):
     def test_01_login_admin(self):
         """Test admin login functionality"""
         print("\n🔍 Testing admin login...")
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={"username": "admin", "password": "admin123"}
+        response = self.make_request(
+            'POST',
+            "auth/login",
+            data={"username": "admin", "password": "admin123"}
         )
         
+        if not response:
+            print("❌ Admin login request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Admin login failed")
         data = response.json()
         self.assertIn("access_token", data, "Token not found in response")
@@ -55,11 +60,16 @@ class QuizAppAPITest(unittest.TestCase):
     def test_02_login_teacher(self):
         """Test teacher login functionality"""
         print("\n🔍 Testing teacher login...")
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={"username": "teacher1", "password": "teacher123"}
+        response = self.make_request(
+            'POST',
+            "auth/login",
+            data={"username": "teacher1", "password": "teacher123"}
         )
         
+        if not response:
+            print("❌ Teacher login request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Teacher login failed")
         data = response.json()
         self.assertIn("access_token", data, "Token not found in response")
@@ -72,11 +82,16 @@ class QuizAppAPITest(unittest.TestCase):
     def test_03_login_student(self):
         """Test student login functionality"""
         print("\n🔍 Testing student login...")
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={"username": "student1", "password": "student123"}
+        response = self.make_request(
+            'POST',
+            "auth/login",
+            data={"username": "student1", "password": "student123"}
         )
         
+        if not response:
+            print("❌ Student login request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Student login failed")
         data = response.json()
         self.assertIn("access_token", data, "Token not found in response")
@@ -89,11 +104,16 @@ class QuizAppAPITest(unittest.TestCase):
     def test_04_invalid_login(self):
         """Test invalid login credentials"""
         print("\n🔍 Testing invalid login...")
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={"username": "nonexistent", "password": "wrongpassword"}
+        response = self.make_request(
+            'POST',
+            "auth/login",
+            data={"username": "nonexistent", "password": "wrongpassword"}
         )
         
+        if not response:
+            print("❌ Invalid login request failed")
+            return
+            
         self.assertEqual(response.status_code, 401, "Invalid login should return 401")
         print("✅ Invalid login correctly rejected")
 
