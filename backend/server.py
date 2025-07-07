@@ -348,7 +348,7 @@ async def get_quiz_attempt(quiz_id: str, current_user: dict = Depends(get_curren
         return {"message": "Quiz time expired and has been submitted"}
     
     return {
-        "attempt": attempt,
+        "attempt": clean_mongo_doc(attempt),
         "time_remaining": int(time_remaining)
     }
 
