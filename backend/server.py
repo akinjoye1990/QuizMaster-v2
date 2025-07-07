@@ -281,7 +281,8 @@ async def get_quiz(quiz_id: str, current_user: dict = Depends(get_current_user))
                 if not quiz["settings"].get("show_correct_answers", False):
                     option.pop("is_correct", None)
     
-    return quiz
+    # Clean MongoDB document to ensure JSON serialization
+    return clean_mongo_doc(quiz)
 
 @api_router.post("/quizzes/{quiz_id}/start")
 async def start_quiz(quiz_id: str, current_user: dict = Depends(get_current_user)):
