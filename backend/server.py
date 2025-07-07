@@ -468,11 +468,11 @@ async def get_students(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Access denied")
     
     students = await db.users.find({"role": "student"}).to_list(1000)
-    # Remove password hashes from response
+    # Remove password hashes from response and clean MongoDB documents
     for student in students:
         student.pop("password_hash", None)
     
-    return students
+    return clean_mongo_doc(students)
 
 # CSV Import/Export Routes
 @api_router.post("/import/students")
