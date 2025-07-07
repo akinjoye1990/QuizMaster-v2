@@ -243,7 +243,8 @@ async def register(user_create: UserCreate, current_user: dict = Depends(get_cur
 
 @api_router.get("/auth/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
-    return current_user["user_data"]
+    # Clean MongoDB document to ensure JSON serialization
+    return clean_mongo_doc(current_user["user_data"])
 
 # Quiz Routes
 @api_router.get("/quizzes")
