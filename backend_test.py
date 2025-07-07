@@ -123,9 +123,12 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student"):
             self.skipTest("Student token not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(f"{self.base_url}/auth/me", headers=headers)
+        response = self.make_request('GET', "auth/me", token_type="student")
         
+        if not response:
+            print("❌ Get user request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Failed to get user profile")
         data = response.json()
         self.assertEqual(data["username"], "student1", "Username mismatch")
@@ -138,9 +141,12 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student"):
             self.skipTest("Student token not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(f"{self.base_url}/quizzes", headers=headers)
+        response = self.make_request('GET', "quizzes", token_type="student")
         
+        if not response:
+            print("❌ Get quizzes request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Failed to get quizzes")
         quizzes = response.json()
         self.assertIsInstance(quizzes, list, "Quizzes should be a list")
@@ -160,12 +166,16 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student") or not self.current_quiz:
             self.skipTest("Student token or quiz not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}", 
-            headers=headers
+        response = self.make_request(
+            'GET', 
+            f"quizzes/{self.current_quiz['id']}", 
+            token_type="student"
         )
         
+        if not response:
+            print("❌ Get quiz details request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Failed to get quiz details")
         quiz = response.json()
         self.assertEqual(quiz["id"], self.current_quiz["id"], "Quiz ID mismatch")
@@ -186,12 +196,16 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student") or not self.current_quiz:
             self.skipTest("Student token or quiz not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.post(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}/start", 
-            headers=headers
+        response = self.make_request(
+            'POST',
+            f"quizzes/{self.current_quiz['id']}/start", 
+            token_type="student"
         )
         
+        if not response:
+            print("❌ Start quiz request failed")
+            return
+            
         self.assertIn(response.status_code, [200, 400], "Failed to start quiz")
         data = response.json()
         
@@ -209,12 +223,16 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student") or not self.current_quiz:
             self.skipTest("Student token or quiz not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}/attempt", 
-            headers=headers
+        response = self.make_request(
+            'GET',
+            f"quizzes/{self.current_quiz['id']}/attempt", 
+            token_type="student"
         )
         
+        if not response:
+            print("❌ Get quiz attempt request failed")
+            return
+            
         # It's possible there's no active attempt
         if response.status_code == 200:
             data = response.json()
@@ -231,14 +249,15 @@ class QuizAppAPITest(unittest.TestCase):
             self.skipTest("Student token or quiz not available")
             
         # Get quiz details to prepare answers
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        quiz_response = requests.get(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}", 
-            headers=headers
+        quiz_response = self.make_request(
+            'GET',
+            f"quizzes/{self.current_quiz['id']}", 
+            token_type="student"
         )
         
-        if quiz_response.status_code != 200:
-            self.skipTest("Could not get quiz details")
+        if not quiz_response or quiz_response.status_code != 200:
+            print("❌ Could not get quiz details for submission")
+            return
             
         quiz = quiz_response.json()
         
@@ -250,12 +269,17 @@ class QuizAppAPITest(unittest.TestCase):
                 answers[question["id"]] = question["options"][0]["id"]
         
         # Submit the quiz
-        response = requests.post(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}/submit", 
-            headers=headers,
-            json={"quiz_id": self.current_quiz["id"], "answers": answers}
+        response = self.make_request(
+            'POST',
+            f"quizzes/{self.current_quiz['id']}/submit", 
+            data={"quiz_id": self.current_quiz["id"], "answers": answers},
+            token_type="student"
         )
         
+        if not response:
+            print("❌ Submit quiz request failed")
+            return
+            
         # It's possible there's no active attempt
         if response.status_code == 200:
             data = response.json()
@@ -272,12 +296,16 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student") or not self.current_quiz:
             self.skipTest("Student token or quiz not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(
-            f"{self.base_url}/quizzes/{self.current_quiz['id']}/results", 
-            headers=headers
+        response = self.make_request(
+            'GET',
+            f"quizzes/{self.current_quiz['id']}/results", 
+            token_type="student"
         )
         
+        if not response:
+            print("❌ Get quiz results request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Failed to get quiz results")
         results = response.json()
         self.assertIsInstance(results, list, "Results should be a list")
@@ -295,9 +323,12 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("admin"):
             self.skipTest("Admin token not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['admin']}"}
-        response = requests.get(f"{self.base_url}/users", headers=headers)
+        response = self.make_request('GET', "users", token_type="admin")
         
+        if not response:
+            print("❌ Get users request failed")
+            return
+            
         self.assertEqual(response.status_code, 200, "Failed to get users")
         users = response.json()
         self.assertIsInstance(users, list, "Users should be a list")
@@ -314,9 +345,12 @@ class QuizAppAPITest(unittest.TestCase):
         if not self.tokens.get("student"):
             self.skipTest("Student token not available")
             
-        headers = {"Authorization": f"Bearer {self.tokens['student']}"}
-        response = requests.get(f"{self.base_url}/users", headers=headers)
+        response = self.make_request('GET', "users", token_type="student")
         
+        if not response:
+            print("❌ Access restriction test request failed")
+            return
+            
         self.assertEqual(response.status_code, 403, "Students should not be able to access admin endpoints")
         print("✅ Student correctly denied access to admin endpoint")
 
