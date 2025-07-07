@@ -145,6 +145,27 @@ class ClassCategory(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 # Helper Functions
+def clean_mongo_doc(doc: Union[Dict, List, Any]) -> Union[Dict, List, Any]:
+    """
+    Recursively clean MongoDB documents by removing _id fields and converting ObjectIds to strings.
+    This ensures JSON serialization compatibility.
+    """
+    if isinstance(doc, dict):
+        cleaned = {}
+        for key, value in doc.items():
+            # Skip the _id field entirely
+            if key == "_id":
+                continue
+            # Recursively clean nested dictionaries and lists
+            cleaned[key] = clean_mongo_doc(value)
+        return cleaned
+    elif isinstance(doc, list):
+        return [clean_mongo_doc(item) for item in doc]
+    elif isinstance(doc, ObjectId):
+        return str(doc)
+    else:
+        return doc
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
