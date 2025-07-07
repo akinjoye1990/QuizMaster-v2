@@ -2,7 +2,7 @@ import requests
 import json
 
 # Base URL for the API
-base_url = "https://46124bc3-90c5-4500-bc43-d1d59459b32d.preview.emergentagent.com/api"
+base_url = "https://bbc327c2-84d6-437a-b3b5-e1906c9575a2.preview.emergentagent.com/api"
 
 def test_login(username, password):
     """Test login functionality"""

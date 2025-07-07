@@ -7,7 +7,7 @@ from datetime import datetime
 
 class QuizAppAPITest(unittest.TestCase):
     def setUp(self):
-        self.base_url = "https://46124bc3-90c5-4500-bc43-d1d59459b32d.preview.emergentagent.com/api"
+        self.base_url = "https://bbc327c2-84d6-437a-b3b5-e1906c9575a2.preview.emergentagent.com/api"
         self.tokens = {}
         self.current_quiz = None
         self.attempt_id = None
