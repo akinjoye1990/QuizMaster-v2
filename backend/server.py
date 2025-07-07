@@ -546,7 +546,8 @@ async def export_students(current_user: dict = Depends(get_current_user)):
             "address": profile.get("address", "")
         })
     
-    return {"students": csv_data}
+    # Clean data to ensure JSON serialization
+    return {"students": clean_mongo_doc(csv_data)}
 
 # Initialize default admin user
 async def create_default_admin():
