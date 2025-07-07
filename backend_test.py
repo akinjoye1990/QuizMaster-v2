@@ -2,6 +2,7 @@ import requests
 import unittest
 import json
 import time
+import sys
 from datetime import datetime
 
 class QuizAppAPITest(unittest.TestCase):
@@ -10,6 +11,29 @@ class QuizAppAPITest(unittest.TestCase):
         self.tokens = {}
         self.current_quiz = None
         self.attempt_id = None
+        
+    def make_request(self, method, endpoint, data=None, token_type=None):
+        """Helper method to make requests with proper error handling"""
+        url = f"{self.base_url}/{endpoint}"
+        headers = {'Content-Type': 'application/json'}
+        
+        if token_type and token_type in self.tokens:
+            headers['Authorization'] = f'Bearer {self.tokens[token_type]}'
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers)
+                
+            print(f"Response status: {response.status_code}")
+            if response.status_code >= 400:
+                print(f"Error response: {response.text}")
+            
+            return response
+        except Exception as e:
+            print(f"Request failed: {str(e)}")
+            return None
 
     def test_01_login_admin(self):
         """Test admin login functionality"""
