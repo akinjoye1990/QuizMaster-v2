@@ -107,8 +107,8 @@ Advanced quiz web application with React frontend, FastAPI backend, and MongoDB 
 
 ## backend:
   - task: "Fix MongoDB ObjectId serialization issue"
-    implemented: false
-    working: false
+    implemented: true
+    working: "NA"
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
@@ -117,6 +117,9 @@ Advanced quiz web application with React frontend, FastAPI backend, and MongoDB 
       - working: false
         agent: "main"
         comment: "Critical ObjectId serialization error identified in backend logs. Error: ValueError: [TypeError('ObjectId' object is not iterable), TypeError('vars() argument must have __dict__ attribute')]. GET /api/quizzes endpoint returning 500 errors."
+      - working: "NA"
+        agent: "testing"
+        comment: "Testing the clean_mongo_doc utility function implementation to fix ObjectId serialization issues. Running comprehensive API tests to verify all endpoints work correctly."
         
   - task: "Authentication system"
     implemented: true
